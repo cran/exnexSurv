@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Tools for Experimenters</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Tools for Experimenters</h1>
+
+
+
+<p>Beyond fitting, <code>exnexSurv</code> provides a small set of
+inference and model-selection utilities that operate directly on the
+posterior draws already stored in a fitted <code>exnex_surv</code>
+object. This vignette walks through each of them using a small simulated
+example.</p>
+<div id="a-quick-simulated-example" class="section level2">
+<h2>A quick simulated example</h2>
+<p>We first generate a basket-trial dataset with
+<code>simulate_data()</code>. By default it creates <code>K = 9</code>
+baskets with <code>n = 30</code> patients each, a single covariate, and
+lets us flag some baskets as “resistant” (their location is shifted away
+from the healthy population) — exactly the situation the EXNEX model is
+designed to handle.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(exnexSurv)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">simulate_data</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">n =</span> <span class="dv">20</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">beta =</span> <span class="fl">0.5</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  <span class="at">sigma =</span> <span class="fl">1.1</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">outlier_baskets =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">8</span>),</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">resist_delta =</span> <span class="sc">-</span><span class="fl">1.0</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">censoring_rate =</span> <span class="fl">0.3</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>)</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="fu">head</span>(d)</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt;         time event group         x1</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; 1 0.18911694     0     1 -0.3053884</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; 2 0.09337518     0     1  1.5117812</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; 3 0.76338340     0     1  0.3898432</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; 4 0.29834303     1     1 -0.6212406</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; 5 0.74983093     1     1 -2.2146999</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; 6 0.42299553     1     1  1.1249309</span></span></code></pre></div>
+<p>The dataset stores the true generating parameters as attributes:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">attr</span>(d, <span class="st">&quot;true_theta&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; [1] -0.09396807 -0.97245350 -0.12534429  0.23929212  0.04942617 -0.12307026</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt; [7]  0.07311436 -0.88925129  0.08636720</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">attr</span>(d, <span class="st">&quot;true_beta&quot;</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] 0.5</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">attr</span>(d, <span class="st">&quot;true_sigma&quot;</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; [1] 1.1</span></span></code></pre></div>
+<p>Now fit the model. We keep the chain short so the vignette builds
+quickly; for real work use more iterations and multiple chains.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> x1,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">2000</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">warmup =</span> <span class="dv">1000</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">chains =</span> <span class="dv">2</span>,</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">7</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>)</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="fu">print</span>(fit, <span class="at">show_trace =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; &lt;exnex_surv model&gt;</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; Draws: 2000 total post-warmup samples</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt;        1000 post-warmup samples per chain</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; Groups: 9 | Covariates: 1 </span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; MCMC: iter = 2000 , warmup = 1000 , chains = 2 </span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;  parameter        mean        sd        q05         q50        q95</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt;    theta_1  0.11669485 0.3069765 -0.3559653  0.10164526  0.6594590</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt;    theta_2 -0.93329406 0.2705633 -1.3614140 -0.94103137 -0.4745091</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt;    theta_3 -0.39262307 0.3118125 -0.8972846 -0.39517207  0.1279407</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt;    theta_4  0.32611057 0.3096740 -0.1786917  0.31792317  0.8508286</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt;    theta_5 -0.06263464 0.2780822 -0.5129246 -0.07036695  0.3991122</span></span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt;    theta_6  0.18591764 0.3207427 -0.3435120  0.18593333  0.7207398</span></span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt;    theta_7  0.22624399 0.3367305 -0.3136029  0.22118365  0.7945553</span></span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt;    theta_8 -0.81203876 0.2875932 -1.2800821 -0.81498863 -0.3578141</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt;    theta_9 -0.01260007 0.3443596 -0.5723189 -0.02049141  0.5682546</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt;     beta_1  0.58664689 0.1243464  0.3808375  0.58879860  0.7866019</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt;     sigma2  1.45675160 0.2336813  1.1254281  1.43078082  1.8681451</span></span></code></pre></div>
+</div>
+<div id="survival-curves" class="section level2">
+<h2>Survival curves</h2>
+<p><code>survival_curves()</code> evaluates the posterior survival
+function <span class="math inline">\(S(t) = \Pr(T &gt; t)\)</span> on a
+time grid, returning a data frame with the posterior median and a
+credible band:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>curves <span class="ot">&lt;-</span> <span class="fu">survival_curves</span>(fit)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; Warning: More than one group present (1, 2, 3, 4, 5, 6, 7, 8, 9). Only the</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; first group &#39;1&#39; is used. Supply `newdata` with a `group` column to evaluate</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; specific groups.</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="fu">head</span>(curves)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;         time    median     lower     upper group</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; 1 0.00000000 1.0000000 1.0000000 1.0000000     1</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; 2 0.02167666 0.9995105 0.9961272 0.9999611     1</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; 3 0.04335333 0.9966598 0.9837442 0.9995352     1</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; 4 0.06502999 0.9911528 0.9664658 0.9983715     1</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt; 5 0.08670666 0.9834503 0.9459817 0.9963951     1</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; 6 0.10838332 0.9741849 0.9252277 0.9936357     1</span></span></code></pre></div>
+<p><code>plot.survival_exnex()</code> draws the curves (requires
+<code>ggplot2</code>):</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">plot</span>(curves)</span></code></pre></div>
+<p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
+<p>By default a single curve is produced with covariates fixed at zero.
+Passing <code>newdata</code> evaluates one row per subject with its own
+covariate values and group:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>nd <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">group =</span> d<span class="sc">$</span>group[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>], <span class="at">x1 =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.2</span>, <span class="sc">-</span><span class="fl">0.1</span>))</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>curves_nd <span class="ot">&lt;-</span> <span class="fu">survival_curves</span>(fit, <span class="at">newdata =</span> nd)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="fu">table</span>(curves_nd<span class="sc">$</span>group)</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;   1   2   3 </span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 100 100 100</span></span></code></pre></div>
+</div>
+<div id="posterior-median-survival-time" class="section level2">
+<h2>Posterior median survival time</h2>
+<p>For the log-normal AFT model the median survival time of a linear
+predictor <span class="math inline">\(\eta\)</span> is simply <span class="math inline">\(\exp(\eta)\)</span>.
+<code>median_survival()</code> reports its posterior quantiles with
+credible intervals:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">median_survival</span>(fit)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; Warning: More than one group present (1, 2, 3, 4, 5, 6, 7, 8, 9). Only the</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt; first group &#39;1&#39; is used. Supply `newdata` with a `group` column to evaluate</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; specific groups.</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;     group   median     lower    upper</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt; 50%     1 1.106991 0.6315226 2.126547</span></span></code></pre></div>
+</div>
+<div id="restricted-mean-survival-time-rmst" class="section level2">
+<h2>Restricted mean survival time (RMST)</h2>
+<p><code>rmst()</code> computes <span class="math inline">\(\mathrm{RMST}(t_{max}) = \int_0^{t_{max}}
+S(t)\,dt\)</span> for each posterior draw and summarises the
+distribution:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">rmst</span>(fit, <span class="at">tmax =</span> <span class="dv">10</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; Warning: More than one group present (1, 2, 3, 4, 5, 6, 7, 8, 9). Only the</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; first group &#39;1&#39; is used. Supply `newdata` with a `group` column to evaluate</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; specific groups.</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;     group     rmst    lower    upper</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt; 50%     1 2.000315 1.177118 3.416444</span></span></code></pre></div>
+</div>
+<div id="model-comparison-with-waic" class="section level2">
+<h2>Model comparison with WAIC</h2>
+<p><code>compute_waic()</code> evaluates the pointwise log-likelihood of
+the observed data (here the censoring contribution is handled
+explicitly), giving WAIC, its standard error, the log pointwise
+predictive density (<code>lpd</code>) and the penalty
+<code>p_waic</code>:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>w <span class="ot">&lt;-</span> <span class="fu">compute_waic</span>(fit)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">str</span>(w[<span class="fu">c</span>(<span class="st">&quot;waic&quot;</span>, <span class="st">&quot;se_elpd_waic&quot;</span>, <span class="st">&quot;lpd&quot;</span>, <span class="st">&quot;p_waic&quot;</span>, <span class="st">&quot;elpd_waic&quot;</span>)])</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt; List of 5</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt;  $ waic        : num 185</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt;  $ se_elpd_waic: num 7.61</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt;  $ lpd         : num -83.2</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt;  $ p_waic      : num 9.54</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;  $ elpd_waic   : num -92.7</span></span></code></pre></div>
+<p><code>compare_waic()</code> contrasts several fits (e.g. a full model
+vs. a group-only model) and returns them ordered by ascending WAIC:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>fit_group <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">2000</span>, <span class="at">warmup =</span> <span class="dv">1000</span>, <span class="at">chains =</span> <span class="dv">2</span>, <span class="at">seed =</span> <span class="dv">7</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a><span class="fu">compare_waic</span>(<span class="at">without_covariate =</span> fit_group, <span class="at">with_covariate =</span> fit)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="co">#&gt;               model   waic se_elpd_waic       lpd   p_waic elpd_waic</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; 1    with_covariate 185.48         7.61 -83.19976 9.538642  -92.7384</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt; 2 without_covariate 208.14         6.64 -95.30619 8.762752 -104.0689</span></span></code></pre></div>
+</div>
+<div id="probability-that-one-group-beats-another" class="section level2">
+<h2>Probability that one group beats another</h2>
+<p><code>probability_superiority()</code> estimates <span class="math inline">\(\Pr(\mathrm{summ}_a &gt; \mathrm{summ}_b)\)</span>
+draw-by-draw for one of three summaries: median survival, survival
+probability at a fixed time, or RMST.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Median survival</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">probability_superiority</span>(fit, <span class="at">a =</span> <span class="dv">1</span>, <span class="at">b =</span> <span class="dv">3</span>, <span class="at">function_of =</span> <span class="st">&quot;median&quot;</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="co">#&gt; $prob</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="co">#&gt; [1] 0.881</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">#&gt; $summary</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="co">#&gt; [1] &quot;median&quot;</span></span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a><span class="co">#&gt; $groups</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a><span class="co">#&gt; a b </span></span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a><span class="co">#&gt; 1 3</span></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a><span class="co"># Survival probability at t = 3</span></span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a><span class="fu">probability_superiority</span>(fit, <span class="at">a =</span> <span class="dv">1</span>, <span class="at">b =</span> <span class="dv">2</span>, <span class="at">function_of =</span> <span class="st">&quot;survival&quot;</span>, <span class="at">times =</span> <span class="dv">3</span>)</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="co">#&gt; $prob</span></span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a><span class="co">#&gt; [1] 0.9955</span></span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a><span class="co">#&gt; $summary</span></span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a><span class="co">#&gt; [1] &quot;survival&quot;</span></span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="co">#&gt; $groups</span></span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a><span class="co">#&gt; a b </span></span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a><span class="co">#&gt; 1 2</span></span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a></span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a><span class="co"># RMST up to t = 10</span></span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a><span class="fu">probability_superiority</span>(fit, <span class="at">a =</span> <span class="dv">1</span>, <span class="at">b =</span> <span class="dv">2</span>, <span class="at">function_of =</span> <span class="st">&quot;rmst&quot;</span>, <span class="at">tmax =</span> <span class="dv">10</span>)</span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a><span class="co">#&gt; $prob</span></span>
+<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a><span class="co">#&gt; [1] 0.9955</span></span>
+<span id="cb11-29"><a href="#cb11-29" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-30"><a href="#cb11-30" tabindex="-1"></a><span class="co">#&gt; $summary</span></span>
+<span id="cb11-31"><a href="#cb11-31" tabindex="-1"></a><span class="co">#&gt; [1] &quot;rmst&quot;</span></span>
+<span id="cb11-32"><a href="#cb11-32" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb11-33"><a href="#cb11-33" tabindex="-1"></a><span class="co">#&gt; $groups</span></span>
+<span id="cb11-34"><a href="#cb11-34" tabindex="-1"></a><span class="co">#&gt; a b </span></span>
+<span id="cb11-35"><a href="#cb11-35" tabindex="-1"></a><span class="co">#&gt; 1 2</span></span></code></pre></div>
+<p>In this example baskets 1 and 3 are both healthy (only 2 and 8 are
+resistant), so <code>probability_superiority()</code> comparing them has
+no reason to prefer one over the other and returns a probability close
+to 0.5. The exact numbers will vary with the simulated data and the MCMC
+run.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
