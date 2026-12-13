@@ -13,43 +13,36 @@ expect_error_message <- function(expr, pattern) {
   testthat::expect_match(conditionMessage(err), pattern, fixed = TRUE)
 }
 
-make_surv <- function() {
-  survival::Surv(c(5, 8, 12), c(1, 0, 1))
-}
-
-test_that("bridge helpers extract survival vectors", {
-  surv_obj <- make_surv()
+test_that("bridge helpers extract survival vectors from Surv, matrix, and data.frame", {
+  surv_obj <- survival::Surv(c(5, 8, 12), c(1, 0, 1))
   outcomes_df <- data.frame(time = c(5, 8, 12), event = c(1, 0, 1))
+  outcomes_mat <- cbind(c(5, 8, 12), c(1, 0, 1))
 
-  expect_identical(
-    exnexSurv:::.extract_time_vector(list(surv_obj)),
-    c(5, 8, 12)
-  )
-  expect_identical(
-    exnexSurv:::.extract_event_vector(list(surv_obj)),
-    c(1, 0, 1)
-  )
-  expect_identical(exnexSurv:::.extract_time_vector(outcomes_df), c(5, 8, 12))
-  expect_identical(exnexSurv:::.extract_event_vector(outcomes_df), c(1, 0, 1))
+  expect_identical(exnexSurv:::.split_outcome(surv_obj), list(time = c(5, 8, 12), event = c(1, 0, 1)))
+  expect_identical(exnexSurv:::.split_outcome(outcomes_df), list(time = c(5, 8, 12), event = c(1, 0, 1)))
+  expect_identical(exnexSurv:::.split_outcome(outcomes_mat), list(time = c(5, 8, 12), event = c(1, 0, 1)))
 })
 
-test_that("bridge helpers validate malformed outcomes", {
+test_that("bridge helpers validate malformed and counting-process outcomes", {
   expect_error_message(
-    exnexSurv:::.extract_time_vector(list(data.frame(time = 1))),
+    exnexSurv:::.split_outcome(data.frame(time = 1)),
     "Outcome must contain time and event status."
   )
 
+  surv3 <- survival::Surv(c(0, 1, 2), c(5, 8, 12), c(1, 0, 1))
   expect_error_message(
-    exnexSurv:::.extract_event_vector(list(data.frame(time = 1))),
-    "Outcome must contain time and event status."
+    exnexSurv:::.split_outcome(surv3),
+    "Only right-censored outcomes, Surv(time, event), are supported."
   )
 })
 
-test_that("new_exnex_surv enforces structural invariants", {
+test_that("new_pooling_surv enforces structural invariants", {
   data <- list(
     time = c(5, 8, 12),
     event = c(1, 0, 1),
-    group = c(1, 2, 1),
+    group = c(1L, 2L, 1L),
+    group_levels = c("A", "B"),
+    group_col = "group",
     X = matrix(c(60, 55, 62), ncol = 1),
     n = 3,
     n_groups = 2,
@@ -63,34 +56,37 @@ test_that("new_exnex_surv enforces structural invariants", {
     sigma2 = c(1.1, 0.9)
   )
 
-  fit <- exnex_surv(
-    survival::Surv(time, event) ~ group + age,
+  fit <- pooling_surv(
+    Surv(time, event) ~ group + age,
     data = trial_data_local,
-    priors = list(alpha = 1),
+    priors = list(p_mix = 0.6),
     iter = 4,
     warmup = 2,
     chains = 1,
-    seed = 2719
+    seed = 2719,
+    verbose = FALSE
   )
 
-  rebuilt <- exnexSurv:::new_exnex_surv(
+  rebuilt <- exnexSurv:::new_pooling_surv(
     draws = draws,
     data = data,
-    priors = list(alpha = 1),
+    pooling = "exnex",
+    priors = list(p_mix = 0.6),
     iter = 4,
     warmup = 2,
     chains = 1,
     blueprint = fit$blueprint
   )
 
-  expect_s3_class(rebuilt, "exnex_surv")
+  expect_s3_class(rebuilt, "pooling_surv")
   expect_identical(rebuilt$draws, draws)
   expect_identical(rebuilt$data$cov_names, "age")
 
   expect_error_message(
-    exnexSurv:::new_exnex_surv(
+    exnexSurv:::new_pooling_surv(
       draws = draws[1, , drop = FALSE],
       data = data,
+      pooling = "exnex",
       priors = list(),
       iter = 4,
       warmup = 2,
@@ -101,9 +97,10 @@ test_that("new_exnex_surv enforces structural invariants", {
   )
 
   expect_error_message(
-    exnexSurv:::new_exnex_surv(
+    exnexSurv:::new_pooling_surv(
       draws = draws[, 1:3],
       data = data,
+      pooling = "exnex",
       priors = list(),
       iter = 4,
       warmup = 2,
@@ -114,38 +111,37 @@ test_that("new_exnex_surv enforces structural invariants", {
   )
 })
 
-test_that("public wrappers keep rejecting invalid structural inputs", {
+test_that("public wrappers reject invalid structural inputs", {
   expect_error_message(
-    exnex_surv(
-      survival::Surv(time, event) ~ group,
+    pooling_surv(
+      Surv(time, event) ~ group,
       data = transform(trial_data_local, time = c(5, -8, 12, 9)),
-      priors = list(),
       iter = 4,
-      warmup = 2
+      warmup = 2,
+      verbose = FALSE
     ),
     "All survival times must be positive."
   )
 
-  expect_error(
-    suppressWarnings(
-      exnex_surv(
-        survival::Surv(time, event) ~ group,
-        data = transform(trial_data_local, event = c(1, 0, 2, 1)),
-        priors = list(),
-        iter = 4,
-        warmup = 2
-      )
-    )
+  expect_error_message(
+    pooling_surv(
+      x = trial_data_local[c("group", "age")],
+      y = cbind(trial_data_local$time, c(1, 0, 2, 1)),
+      iter = 4,
+      warmup = 2,
+      verbose = FALSE
+    ),
+    "Event status must be 0 (censored) or 1 (observed)."
   )
 
   expect_error_message(
-    exnex_surv(
+    pooling_surv(
       x = trial_data_local[c("group", "age")],
-      y = survival::Surv(trial_data_local$time, trial_data_local$event),
-      priors = list(),
+      y = Surv(trial_data_local$time, trial_data_local$event),
       iter = 4,
       warmup = 2,
-      group_col = "missing"
+      group_col = "missing",
+      verbose = FALSE
     ),
     "Column 'missing' not found in predictors."
   )

@@ -10,7 +10,6 @@ knitr::opts_chunk$set(
 
 ## -----------------------------------------------------------------------------
 library(exnexSurv)
-library(survival)
 library(ggplot2)
 library(bayesplot)
 
@@ -58,17 +57,20 @@ sim_data <- simulate_surv_data(
 mean(sim_data$event)
 
 ## -----------------------------------------------------------------------------
-fit <- exnex_surv(
+fit <- pooling_surv(
   Surv(time, event) ~ group + age_std,
   data = sim_data,
   iter = 3000,
   warmup = 1000,
   chains = 2,
-  parallel_chains = 2,
+  parallel_chains = TRUE,
   seed = 6841
 )
 
-print(fit, show_trace = FALSE)
+print(fit)
+
+## -----------------------------------------------------------------------------
+convergence_diagnostics(fit)
 
 ## -----------------------------------------------------------------------------
 plot(fit, ask = FALSE)
@@ -127,13 +129,13 @@ diagnostics
 
 ## -----------------------------------------------------------------------------
 fit_seeds <- lapply(c(6841, 7313, 8129), function(seed) {
-  exnex_surv(
+  pooling_surv(
     Surv(time, event) ~ group + age_std,
     data = sim_data,
     iter = 3000,
     warmup = 1000,
     chains = 2,
-    parallel_chains = 2,
+    parallel_chains = TRUE,
     seed = seed
   )
 })

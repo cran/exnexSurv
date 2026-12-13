@@ -2,20 +2,21 @@
 % Please edit documentation in R/waic.R
 \name{compare_waic}
 \alias{compare_waic}
-\title{Compare multiple exnex_surv fits by WAIC}
+\title{Compare multiple pooling_surv fits by WAIC}
 \usage{
 compare_waic(..., digit = 2)
 }
 \arguments{
-\item{...}{Two or more fitted `exnex_surv` objects.}
+\item{...}{Two or more fitted \code{pooling_surv} objects.}
 
-\item{digit}{Number of decimal places for the reported statistics.}
+\item{digit}{Number of decimal places for numeric columns. Default is 2.}
 }
 \value{
-A `data.frame` with one row per model and columns `model`, `waic`,
-  `se_elpd_waic`, `lpd`, `p_waic`, `elpd_waic`.
+A \code{data.frame} with columns \code{model}, \code{waic},
+  \code{se_waic}, \code{elpd_waic}, \code{elpd_diff}, \code{se_diff},
+  \code{p_waic}, and \code{lpd}.
 }
 \description{
-Computes [compute_waic()] for each supplied fit and reports them in a
-single `data.frame`, sorted by ascending WAIC.
+Computes \code{\link{compute_waic}()} for each fit, checks that all fits use
+the same data, and returns a comparison table sorted by ascending WAIC.
 }

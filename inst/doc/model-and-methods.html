@@ -530,10 +530,12 @@ its role.</p>
 </tr>
 </tbody>
 </table>
-<p>All fields are optional: absent fields keep the defaults and unknown
-fields are ignored. Customize a prior by passing a named list to
-<code>exnex_surv()</code>:</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
+<p>All fields are optional: absent fields keep the defaults. Unknown
+prior names raise an error (with a typo suggestion when one matches);
+valid priors that are unused by the selected <code>pooling</code> mode
+raise a warning. Customize a prior by passing a named list to
+<code>pooling_surv()</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group,</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(</span>
@@ -550,131 +552,177 @@ baskets) or a <strong>numeric vector of length <span class="math inline">\(K\)</
 matching the basket-specific notation <span class="math inline">\(p_{\mathrm{exch},j}\)</span>, <span class="math inline">\(m_{0j}\)</span>, <span class="math inline">\(v_{0j}\)</span> of the model. This makes it
 possible, for example, to give some baskets a strong non-exchangeable
 prior while leaving the others exchangeable. The sampler validates the
-inputs: <code>p_mix</code> must lie strictly between 0 and 1 for every
-basket, variances must be positive, and a supplied vector must have
-exactly <span class="math inline">\(K\)</span> elements.</p>
+inputs: <code>p_mix</code> must lie in <code>[0, 1]</code> (0 forces
+non-exchangeable, 1 forces exchangeable), variances must be positive,
+and a supplied vector must have exactly <span class="math inline">\(K\)</span> elements.</p>
 <p>After a fit, <code>fit$resolved_priors</code> reports the
 hyperparameters that were actually used (defaults merged with any
 overrides), which is a convenient way to confirm your customization was
 applied:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(exnexSurv)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">library</span>(survival)</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>simulate_basket_data <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  theta,</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">sigma =</span> <span class="fl">1.2</span>,</span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">beta =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="sc">-</span><span class="fl">0.5</span>),</span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="at">group_sizes =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">24</span>, <span class="dv">20</span>, <span class="dv">16</span>, <span class="dv">14</span>, <span class="dv">11</span>, <span class="dv">8</span>, <span class="dv">7</span>, <span class="dv">5</span>),</span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="at">target_cens =</span> <span class="fl">0.30</span>,</span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>) {</span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  K <span class="ot">&lt;-</span> <span class="fu">length</span>(theta)</span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  group <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(K), <span class="at">times =</span> group_sizes)</span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(group)</span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>  X1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>  X2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>  eta <span class="ot">&lt;-</span> theta[group] <span class="sc">+</span> X1 <span class="sc">*</span> beta[<span class="dv">1</span>] <span class="sc">+</span> X2 <span class="sc">*</span> beta[<span class="dv">2</span>]</span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>  log_time <span class="ot">&lt;-</span> eta <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, sigma)</span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>  true_time <span class="ot">&lt;-</span> <span class="fu">exp</span>(log_time)</span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a>  censor_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(c) <span class="fu">mean</span>(true_time <span class="sc">&gt;</span> c) <span class="sc">-</span> target_cens</span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a>  censor_time <span class="ot">&lt;-</span> <span class="fu">uniroot</span>(censor_fun, <span class="fu">c</span>(<span class="fu">min</span>(true_time), <span class="fu">max</span>(true_time)))<span class="sc">$</span>root</span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a>    <span class="at">time =</span> <span class="fu">pmin</span>(true_time, censor_time),</span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a>    <span class="at">event =</span> <span class="fu">as.integer</span>(true_time <span class="sc">&lt;=</span> censor_time),</span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a>    <span class="at">group =</span> <span class="fu">factor</span>(group),</span>
-<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a>    <span class="at">X1 =</span> X1,</span>
-<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a>    <span class="at">X2 =</span> X2</span>
-<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>  )</span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a>}</span>
-<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a></span>
-<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>theta_true <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">1.4</span>, <span class="fl">1.6</span>, <span class="fl">1.45</span>, <span class="fl">1.55</span>, <span class="fl">1.5</span>, <span class="sc">-</span><span class="fl">0.4</span>, <span class="sc">-</span><span class="fl">0.6</span>, <span class="sc">-</span><span class="fl">0.5</span>)</span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">simulate_basket_data</span>(theta_true, <span class="at">seed =</span> <span class="dv">1</span>)</span>
-<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a></span>
-<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="co"># small, quick fit just to inspect resolved_priors</span></span>
-<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a>quick <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
-<span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
-<span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
-<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="fl">0.7</span>, <span class="at">v_nex =</span> <span class="dv">10</span>),</span>
-<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">400</span>, <span class="at">warmup =</span> <span class="dv">200</span>, <span class="at">chains =</span> <span class="dv">1</span></span>
-<span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a>)</span>
-<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="fu">print</span>(quick<span class="sc">$</span>resolved_priors)</span>
-<span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="co">#&gt; $a_sigma</span></span>
-<span id="cb2-45"><a href="#cb2-45" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb2-46"><a href="#cb2-46" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-47"><a href="#cb2-47" tabindex="-1"></a><span class="co">#&gt; $b_sigma</span></span>
-<span id="cb2-48"><a href="#cb2-48" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb2-49"><a href="#cb2-49" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-50"><a href="#cb2-50" tabindex="-1"></a><span class="co">#&gt; $a_tau</span></span>
-<span id="cb2-51"><a href="#cb2-51" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb2-52"><a href="#cb2-52" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-53"><a href="#cb2-53" tabindex="-1"></a><span class="co">#&gt; $b_tau</span></span>
-<span id="cb2-54"><a href="#cb2-54" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
-<span id="cb2-55"><a href="#cb2-55" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-56"><a href="#cb2-56" tabindex="-1"></a><span class="co">#&gt; $p_mix</span></span>
-<span id="cb2-57"><a href="#cb2-57" tabindex="-1"></a><span class="co">#&gt; [1] 0.7</span></span>
-<span id="cb2-58"><a href="#cb2-58" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-59"><a href="#cb2-59" tabindex="-1"></a><span class="co">#&gt; $m_mu</span></span>
-<span id="cb2-60"><a href="#cb2-60" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
-<span id="cb2-61"><a href="#cb2-61" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-62"><a href="#cb2-62" tabindex="-1"></a><span class="co">#&gt; $v_mu</span></span>
-<span id="cb2-63"><a href="#cb2-63" tabindex="-1"></a><span class="co">#&gt; [1] 10000</span></span>
-<span id="cb2-64"><a href="#cb2-64" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-65"><a href="#cb2-65" tabindex="-1"></a><span class="co">#&gt; $m_nex</span></span>
-<span id="cb2-66"><a href="#cb2-66" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
-<span id="cb2-67"><a href="#cb2-67" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-68"><a href="#cb2-68" tabindex="-1"></a><span class="co">#&gt; $v_nex</span></span>
-<span id="cb2-69"><a href="#cb2-69" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
-<span id="cb2-70"><a href="#cb2-70" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-71"><a href="#cb2-71" tabindex="-1"></a><span class="co">#&gt; $v_beta</span></span>
-<span id="cb2-72"><a href="#cb2-72" tabindex="-1"></a><span class="co">#&gt; [1] 10000</span></span></code></pre></div>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>simulate_basket_data <span class="ot">&lt;-</span> <span class="cf">function</span>(</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  theta,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">sigma =</span> <span class="fl">1.2</span>,</span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>  <span class="at">beta =</span> <span class="fu">c</span>(<span class="fl">0.8</span>, <span class="sc">-</span><span class="fl">0.5</span>),</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>  <span class="at">group_sizes =</span> <span class="fu">c</span>(<span class="dv">30</span>, <span class="dv">24</span>, <span class="dv">20</span>, <span class="dv">16</span>, <span class="dv">14</span>, <span class="dv">11</span>, <span class="dv">8</span>, <span class="dv">7</span>, <span class="dv">5</span>),</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>  <span class="at">target_cens =</span> <span class="fl">0.30</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>  <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a>) {</span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a>  <span class="fu">set.seed</span>(seed)</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>  K <span class="ot">&lt;-</span> <span class="fu">length</span>(theta)</span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a>  group <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="fu">seq_len</span>(K), <span class="at">times =</span> group_sizes)</span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(group)</span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>  X1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a>  X2 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a>  eta <span class="ot">&lt;-</span> theta[group] <span class="sc">+</span> X1 <span class="sc">*</span> beta[<span class="dv">1</span>] <span class="sc">+</span> X2 <span class="sc">*</span> beta[<span class="dv">2</span>]</span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>  log_time <span class="ot">&lt;-</span> eta <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, sigma)</span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a>  true_time <span class="ot">&lt;-</span> <span class="fu">exp</span>(log_time)</span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a>  censor_fun <span class="ot">&lt;-</span> <span class="cf">function</span>(c) <span class="fu">mean</span>(true_time <span class="sc">&gt;</span> c) <span class="sc">-</span> target_cens</span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a>  censor_time <span class="ot">&lt;-</span> <span class="fu">uniroot</span>(censor_fun, <span class="fu">c</span>(<span class="fu">min</span>(true_time), <span class="fu">max</span>(true_time)))<span class="sc">$</span>root</span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a>    <span class="at">time =</span> <span class="fu">pmin</span>(true_time, censor_time),</span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a>    <span class="at">event =</span> <span class="fu">as.integer</span>(true_time <span class="sc">&lt;=</span> censor_time),</span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a>    <span class="at">group =</span> <span class="fu">factor</span>(group),</span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a>    <span class="at">X1 =</span> X1,</span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a>    <span class="at">X2 =</span> X2</span>
+<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a>  )</span>
+<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a>}</span>
+<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a>theta_true <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fl">1.5</span>, <span class="fl">1.4</span>, <span class="fl">1.6</span>, <span class="fl">1.45</span>, <span class="fl">1.55</span>, <span class="fl">1.5</span>, <span class="sc">-</span><span class="fl">0.4</span>, <span class="sc">-</span><span class="fl">0.6</span>, <span class="sc">-</span><span class="fl">0.5</span>)</span>
+<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">simulate_basket_data</span>(theta_true, <span class="at">seed =</span> <span class="dv">1</span>)</span>
+<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a><span class="co"># small, quick fit just to inspect resolved_priors</span></span>
+<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a>quick <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
+<span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="fl">0.7</span>, <span class="at">v_nex =</span> <span class="dv">10</span>),</span>
+<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">400</span>, <span class="at">warmup =</span> <span class="dv">200</span>, <span class="at">chains =</span> <span class="dv">1</span></span>
+<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a>)</span>
+<span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="fu">print</span>(quick<span class="sc">$</span>resolved_priors)</span>
+<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="co">#&gt; $a_sigma</span></span>
+<span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb2-45"><a href="#cb2-45" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-46"><a href="#cb2-46" tabindex="-1"></a><span class="co">#&gt; $b_sigma</span></span>
+<span id="cb2-47"><a href="#cb2-47" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb2-48"><a href="#cb2-48" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-49"><a href="#cb2-49" tabindex="-1"></a><span class="co">#&gt; $a_tau</span></span>
+<span id="cb2-50"><a href="#cb2-50" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb2-51"><a href="#cb2-51" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-52"><a href="#cb2-52" tabindex="-1"></a><span class="co">#&gt; $b_tau</span></span>
+<span id="cb2-53"><a href="#cb2-53" tabindex="-1"></a><span class="co">#&gt; [1] 2</span></span>
+<span id="cb2-54"><a href="#cb2-54" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-55"><a href="#cb2-55" tabindex="-1"></a><span class="co">#&gt; $p_mix</span></span>
+<span id="cb2-56"><a href="#cb2-56" tabindex="-1"></a><span class="co">#&gt; [1] 0.7</span></span>
+<span id="cb2-57"><a href="#cb2-57" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-58"><a href="#cb2-58" tabindex="-1"></a><span class="co">#&gt; $m_mu</span></span>
+<span id="cb2-59"><a href="#cb2-59" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb2-60"><a href="#cb2-60" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-61"><a href="#cb2-61" tabindex="-1"></a><span class="co">#&gt; $v_mu</span></span>
+<span id="cb2-62"><a href="#cb2-62" tabindex="-1"></a><span class="co">#&gt; [1] 10000</span></span>
+<span id="cb2-63"><a href="#cb2-63" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-64"><a href="#cb2-64" tabindex="-1"></a><span class="co">#&gt; $m_nex</span></span>
+<span id="cb2-65"><a href="#cb2-65" tabindex="-1"></a><span class="co">#&gt; [1] 0</span></span>
+<span id="cb2-66"><a href="#cb2-66" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-67"><a href="#cb2-67" tabindex="-1"></a><span class="co">#&gt; $v_nex</span></span>
+<span id="cb2-68"><a href="#cb2-68" tabindex="-1"></a><span class="co">#&gt; [1] 10</span></span>
+<span id="cb2-69"><a href="#cb2-69" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-70"><a href="#cb2-70" tabindex="-1"></a><span class="co">#&gt; $v_beta</span></span>
+<span id="cb2-71"><a href="#cb2-71" tabindex="-1"></a><span class="co">#&gt; [1] 10000</span></span></code></pre></div>
 <p>The printed list shows the customized <code>p_mix</code> and
 <code>v_nex</code> alongside the default values for the fields you did
 not touch.</p>
-<div id="model-variants" class="section level3">
-<h3>Model variants</h3>
-<p>The EXNEX hierarchy is flexible enough to recover two familiar
-alternatives, which are useful as references for comparison:</p>
+<div id="pooling-variants" class="section level3">
+<h3>Pooling variants</h3>
+<p>The same data-augmented Gibbs sampler supports three pooling regimes,
+selected with the <code>pooling</code> argument of
+<code>pooling_surv()</code>:</p>
 <table>
 <colgroup>
-<col width="21%" />
-<col width="30%" />
-<col width="47%" />
+<col width="24%" />
+<col width="28%" />
+<col width="46%" />
 </colgroup>
 <thead>
 <tr class="header">
-<th>Setting</th>
+<th><code>pooling</code></th>
 <th>Description</th>
-<th>How to approximate</th>
+<th>Basket-effect prior</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>EXNEX</strong> (default)</td>
+<td><strong><code>&quot;exnex&quot;</code></strong> (default)</td>
 <td>selective borrowing via latent <span class="math inline">\(Z_j\)</span></td>
-<td>the default prior</td>
+<td>mixture <span class="math inline">\(Z_j\,\mathcal
+N(\mu,\tau^2)+(1-Z_j)\,\mathcal N(m_{0j},v_{0j})\)</span></td>
 </tr>
 <tr class="even">
-<td><strong>EX</strong> (full exchangeability)</td>
-<td>all <span class="math inline">\(\theta_j\)</span> share <span class="math inline">\(\mathcal N(\mu,\tau^2)\)</span></td>
-<td><code>p_mix = 0.9999999</code></td>
+<td><strong><code>&quot;complete&quot;</code></strong></td>
+<td>complete pooling: a single shared effect <span class="math inline">\(\theta\)</span></td>
+<td><span class="math inline">\(\mathcal N(m_{\mu},v_{\mu})\)</span>
+(the <code>m_mu</code>/<code>v_mu</code> priors)</td>
 </tr>
 <tr class="odd">
-<td><strong>No pooling</strong></td>
-<td>independent basket effects</td>
-<td><code>p_mix = 1e-6</code>, large <code>v_nex</code></td>
+<td><strong><code>&quot;none&quot;</code></strong></td>
+<td>no pooling: independent basket effects</td>
+<td><span class="math inline">\(\mathcal N(m_{0j},v_{0j})\)</span>
+independently per basket</td>
 </tr>
 </tbody>
 </table>
-<p>Because the mixture weight is validated to be strictly between 0 and
-1, a fully exchangeable model is approximated with <code>p_mix</code>
-extremely close to 1, and a no-pooling model with <code>p_mix</code>
-extremely close to 0 together with a diffuse <code>v_nex</code>.
-Complete pooling (a single shared intercept) is <em>not</em> directly
-expressible in the current formula interface, which requires at least
-one right-hand-side variable to identify the group; it can be emulated
-by fitting a single basket.</p>
+<p>In the <code>&quot;complete&quot;</code> and <code>&quot;none&quot;</code> modes the
+mixture indicators <span class="math inline">\(Z_j\)</span> and the
+hyperparameters <span class="math inline">\(\mu\)</span>, <span class="math inline">\(\tau^2\)</span> drop out of the Gibbs scan; only
+the intercept block changes. All EXNEX-specific priors
+(<code>p_mix</code>, <code>a_tau</code>, <code>b_tau</code>) are ignored
+there, and <code>pooling_surv()</code> warns if any of them is
+supplied:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit_complete <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">pooling =</span> <span class="st">&quot;complete&quot;</span>,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">11</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>fit_no_pool <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="at">pooling =</span> <span class="st">&quot;none&quot;</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">13</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>)</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>means_of <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>  s <span class="ot">&lt;-</span> <span class="fu">summary</span>(f)</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>  <span class="fu">setNames</span>(s<span class="sc">$</span>mean, s<span class="sc">$</span>parameter)</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>}</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>  <span class="at">truth =</span> theta_true,</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>  <span class="at">exnex =</span> <span class="fu">means_of</span>(quick)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(quick)))],</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>  <span class="at">complete =</span> <span class="fu">means_of</span>(fit_complete)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_complete)))],</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>  <span class="at">nopool =</span> <span class="fu">means_of</span>(fit_no_pool)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_no_pool)))]</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>)</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>compare</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt;         truth      exnex complete     nopool</span></span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; theta_1  1.50  1.6534893 1.431037  1.6672324</span></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; theta_2  1.40  1.8828911 1.431037  1.9173458</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; theta_3  1.60  1.7608818 1.431037  1.8281452</span></span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; theta_4  1.45  1.5351995 1.431037  1.5748048</span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; theta_5  1.55  1.3971858 1.431037  1.4502304</span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; theta_6  1.50  1.8190973 1.431037  1.9075818</span></span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co">#&gt; theta_7 -0.40 -0.3275430 1.431037 -0.5314129</span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="co">#&gt; theta_8 -0.60 -0.1640306 1.431037 -0.3291803</span></span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="co">#&gt; theta_9 -0.50  0.1311328 1.431037 -0.1278544</span></span></code></pre></div>
+<p>With <code>pooling = &quot;complete&quot;</code> the posterior draws of all
+<code>theta_*</code> columns are identical, since the model estimates
+one shared basket effect; <code>pooling = &quot;none&quot;</code> gives each
+basket its own independent estimate. These variants are useful
+references for quantifying how much the EXNEX hierarchy borrows across
+baskets.</p>
+<p>Setting <code>p_mix = 1</code> or <code>p_mix = 0</code> gives exact
+exchangeable (EX) or non-exchangeable (NEX) allocation without changing
+the <code>pooling</code> argument: <code>p_mix = 1</code> forces every
+<span class="math inline">\(Z_j = 1\)</span>, and <code>p_mix = 0</code>
+with a diffuse <code>v_nex</code> gives independent basket priors.</p>
 </div>
 </div>
 <div id="data-augmentation" class="section level2">
@@ -714,9 +762,10 @@ z_i\mid\delta_i=0,\ \cdot\ \sim
 \]</span></p>
 <p>whose density is the Gaussian density restricted to the censored
 region and renormalized. Draws are generated by <strong>inverse-CDF
-transformation evaluated entirely in log space</strong>, which remains
-numerically stable when the censoring threshold is far in the upper tail
-and needs no accept–reject step. After every censored <span class="math inline">\(z_i\)</span> is imputed, the model is an ordinary
+transformation evaluated in log space</strong>, switching to an
+exponential rejection sampler <span class="citation">[@robert1995]</span> when the threshold lies more than
+five standard deviations in the right tail, so imputation remains
+numerically stable across the entire support. After every censored <span class="math inline">\(z_i\)</span> is imputed, the model is an ordinary
 Gaussian linear regression and every parameter block has a known full
 conditional.</p>
 <p>The joint posterior kernel makes the conjugacy explicit:</p>
@@ -743,13 +792,15 @@ landscape.</p>
 </div>
 <div id="the-gibbs-sampler" class="section level2">
 <h2>The Gibbs sampler</h2>
-<p>Each iteration performs the following systematic scan.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># 1. Impute censored log-event times z_i ~ TN(log Y_i, Inf)(eta_i, sigma^2)</span></span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co"># 2. Update residual variance sigma^2</span></span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co"># 3. Update regression coefficients beta</span></span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co"># 4. Update basket effects theta_j ~ N(m_j, V_j)</span></span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co"># 5. Update mixture indicators Z_j ~ Bern(p_j)</span></span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co"># 6. Update exchangeable mean mu and between-basket variance tau^2</span></span></code></pre></div>
+<p>Each iteration performs the following systematic scan. Steps 5 and 6
+only run under <code>pooling = &quot;exnex&quot;</code>; the other pooling
+variants collapse the scan to steps 1–4.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># 1. Impute censored log-event times z_i ~ TN(log Y_i, Inf)(eta_i, sigma^2)</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co"># 2. Update residual variance sigma^2</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co"># 3. Update regression coefficients beta</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co"># 4. Update basket effects theta_j ~ N(m_j, V_j)</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co"># 5. Update mixture indicators Z_j ~ Bern(p_j)</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co"># 6. Update exchangeable mean mu and between-basket variance tau^2</span></span></code></pre></div>
 <p>The full conditionals are all conjugate. For the basket effect,
 collecting every quadratic term in <span class="math inline">\(\theta_j\)</span> gives a Normal whose precision
 is the sum of the data precision and the prior precision of the selected
@@ -838,28 +889,49 @@ object stores only the quantities of primary interest.
 </tr>
 </tbody>
 </table>
-<p><strong>Not retained</strong> (used internally and updated at every
-iteration, but not saved to conserve memory, exactly as the companion
-paper’s Gibbs implementation does): the latent indicators <span class="math inline">\(Z_j\)</span>, the exchangeable mean <span class="math inline">\(\mu\)</span>, and the between-basket variance
-<span class="math inline">\(\tau^2\)</span>.</p>
-<p>The number of rows in <code>fit$draws</code> is <span class="math inline">\((iter - warmup)\times chains\)</span>, one row per
-post-warmup iteration per chain. The full <code>exnex_surv</code> object
-returned by <code>exnex_surv()</code> has the following components:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>fit<span class="sc">$</span>draws            <span class="co"># posterior draws, data.frame</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>fit<span class="sc">$</span>data             <span class="co"># time, event, group, X, n, n_groups, n_covariates, cov_names, chain_seeds</span></span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>fit<span class="sc">$</span>priors           <span class="co"># the priors list you supplied</span></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>fit<span class="sc">$</span>resolved_priors  <span class="co"># defaults merged with your overrides</span></span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>fit<span class="sc">$</span>iter, fit<span class="sc">$</span>warmup, fit<span class="sc">$</span>chains   <span class="co"># MCMC settings</span></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>fit<span class="sc">$</span>blueprint        <span class="co"># hardhat blueprint for the formula / data</span></span></code></pre></div>
+<p><strong>Stored only when <code>keep_latent = TRUE</code></strong>
+(under <code>pooling = &quot;exnex&quot;</code>): the latent indicators <span class="math inline">\(Z_1, \dots, Z_K\)</span>, the exchangeable mean
+<span class="math inline">\(\mu\)</span>, and the between-basket
+variance <span class="math inline">\(\tau^2\)</span> are saved in
+<code>fit$latent</code> so you can compute posterior exchangeability
+probabilities with <code>exchangeability_probabilities(fit)</code>. By
+default <code>keep_latent = FALSE</code> to save memory.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>fit_lat <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">400</span>, <span class="at">warmup =</span> <span class="dv">200</span>, <span class="at">chains =</span> <span class="dv">1</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">keep_latent =</span> <span class="cn">TRUE</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>, <span class="at">seed =</span> <span class="dv">1</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="fu">exchangeability_probabilities</span>(fit_lat)</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;   group  n prob_exchangeable</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; 1     1 30             0.995</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; 2     2 24             0.990</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt; 3     3 20             0.985</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; 4     4 16             0.990</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; 5     5 14             0.985</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; 6     6 11             0.985</span></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="co">#&gt; 7     7  8             0.965</span></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="co">#&gt; 8     8  7             0.965</span></span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a><span class="co">#&gt; 9     9  5             0.980</span></span></code></pre></div>
+<p>The number of rows in <code>fit$draws</code> is
+<code>ceiling((iter - warmup) / thin) * chains</code>. The
+<code>pooling_surv</code> object returned by <code>pooling_surv()</code>
+has the following components:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fit<span class="sc">$</span>draws            <span class="co"># posterior draws, data.frame</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>fit<span class="sc">$</span>latent           <span class="co"># latent z_j, mu, tau2 draws (when keep_latent = TRUE), or NULL</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>fit<span class="sc">$</span>data             <span class="co"># time, event, group, group_levels, group_col, X, n, n_groups, ...</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>fit<span class="sc">$</span>priors           <span class="co"># the priors list you supplied</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>fit<span class="sc">$</span>resolved_priors  <span class="co"># defaults merged with your overrides</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>fit<span class="sc">$</span>iter, fit<span class="sc">$</span>warmup, fit<span class="sc">$</span>thin, fit<span class="sc">$</span>chains   <span class="co"># MCMC settings</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>fit<span class="sc">$</span>blueprint        <span class="co"># hardhat covariate blueprint, or NULL when P = 0</span></span></code></pre></div>
 <p>Three S3 methods are provided: <code>print()</code> gives a compact
 summary, <code>summary()</code> returns a data frame of posterior means,
 standard deviations, and credible intervals per parameter, and
 <code>plot()</code> draws per-parameter traceplots (using
-<code>bayesplot</code>). The low-level kernel
-<code>cpp_exnex_gibbs()</code> is also exposed for programmatic use but
-is intended for advanced users; the <code>exnex_surv()</code> function
-handles data preparation, validation, multiple chains, and reproducible
-seeds on top of it.</p>
+<code>bayesplot</code>). The underlying C++ kernel
+(<code>cpp_exnex_gibbs()</code>) is internal;
+<code>pooling_surv()</code> handles formula/data preparation,
+validation, multiple chains, and reproducible seeds on top of it.</p>
 </div>
 <div id="worked-example-selective-borrowing" class="section level2">
 <h2>Worked example: selective borrowing</h2>
@@ -867,53 +939,69 @@ seeds on top of it.</p>
 resistant outlier baskets. Baskets 1–6 are responsive (true
 log-locations near a common positive mean), while baskets 7–9 are
 resistant outliers well below the majority.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>theta_true</span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt; [1]  1.50  1.40  1.60  1.45  1.55  1.50 -0.40 -0.60 -0.50</span></span>
-<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">mean</span>(d<span class="sc">$</span>event)  <span class="co"># realized censoring proportion</span></span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; [1] 0.6962963</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>theta_true</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; [1]  1.50  1.40  1.60  1.45  1.55  1.50 -0.40 -0.60 -0.50</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">mean</span>(d<span class="sc">$</span>event)  <span class="co"># realized censoring proportion</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt; [1] 0.6962963</span></span></code></pre></div>
 <p>We fit the EXNEX model with two chains in parallel:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1500</span>, <span class="at">warmup =</span> <span class="dv">750</span>, <span class="at">chains =</span> <span class="dv">2</span>, <span class="at">parallel_chains =</span> <span class="dv">2</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>)</span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="fu">print</span>(fit, <span class="at">show_trace =</span> <span class="cn">FALSE</span>)</span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; &lt;exnex_surv model&gt;</span></span>
-<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; Draws: 1500 total post-warmup samples</span></span>
-<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;        750 post-warmup samples per chain</span></span>
-<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; Groups: 9 | Covariates: 2 </span></span>
-<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; MCMC: iter = 1500 , warmup = 750 , chains = 2 </span></span>
-<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt;  parameter       mean        sd        q05         q50        q95</span></span>
-<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt;    theta_1  1.6446482 0.2621898  1.2266220  1.64900902  2.0738019</span></span>
-<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt;    theta_2  1.8179920 0.2888510  1.3704760  1.81175632  2.3005433</span></span>
-<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt;    theta_3  1.7337071 0.3252604  1.2074354  1.73014932  2.2856673</span></span>
-<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="co">#&gt;    theta_4  1.5157022 0.3413546  0.9622640  1.50817949  2.1066713</span></span>
-<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt;    theta_5  1.3655601 0.3714221  0.7581575  1.36540753  1.9613142</span></span>
-<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt;    theta_6  1.7425843 0.4055059  1.0596356  1.74360820  2.4105329</span></span>
-<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="co">#&gt;    theta_7 -0.1835898 0.4796262 -0.9545207 -0.17209279  0.6290550</span></span>
-<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;    theta_8 -0.0645867 0.4774981 -0.8442716 -0.06794569  0.7354811</span></span>
-<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt;    theta_9  0.1867690 0.5250931 -0.6681145  0.19578477  1.0776457</span></span>
-<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt;     beta_1  0.9987511 0.1619858  0.7389669  0.99840295  1.2802154</span></span>
-<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co">#&gt;     beta_2 -0.6046150 0.1261888 -0.8181472 -0.60070002 -0.3996404</span></span>
-<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="co">#&gt;     sigma2  1.8439192 0.2764157  1.4229329  1.82455222  2.3440627</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1500</span>, <span class="at">warmup =</span> <span class="dv">750</span>, <span class="at">chains =</span> <span class="dv">2</span>, <span class="at">parallel_chains =</span> <span class="cn">TRUE</span>, <span class="at">seed =</span> <span class="dv">42</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>)</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="fu">print</span>(fit)</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; &lt;pooling_surv model&gt;</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; Pooling: exnex </span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt; Draws: 1500 total post-warmup samples</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;        750 post-warmup samples per chain</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; Groups: 9 | Covariates: 2 </span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; MCMC: iter = 1500 , warmup = 750 , thin = 1 , chains = 2 </span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt;  parameter       mean        sd        q05         q50        q95      rhat</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt;    theta_1  1.6446482 0.2621898  1.2266220  1.64900902  2.0738019 1.0011164</span></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;    theta_2  1.8179920 0.2888510  1.3704760  1.81175632  2.3005433 1.0011487</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt;    theta_3  1.7337071 0.3252604  1.2074354  1.73014932  2.2856673 0.9994776</span></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt;    theta_4  1.5157022 0.3413546  0.9622640  1.50817949  2.1066713 1.0000731</span></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt;    theta_5  1.3655601 0.3714221  0.7581575  1.36540753  1.9613142 1.0010618</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt;    theta_6  1.7425843 0.4055059  1.0596356  1.74360820  2.4105329 0.9995701</span></span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt;    theta_7 -0.1835898 0.4796262 -0.9545207 -0.17209279  0.6290550 1.0016983</span></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt;    theta_8 -0.0645867 0.4774981 -0.8442716 -0.06794569  0.7354811 1.0016851</span></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt;    theta_9  0.1867690 0.5250931 -0.6681145  0.19578477  1.0776457 1.0024171</span></span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a><span class="co">#&gt;     beta_1  0.9987511 0.1619858  0.7389669  0.99840295  1.2802154 0.9999116</span></span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a><span class="co">#&gt;     beta_2 -0.6046150 0.1261888 -0.8181472 -0.60070002 -0.3996404 1.0000734</span></span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="co">#&gt;     sigma2  1.8439192 0.2764157  1.4229329  1.82455222  2.3440627 1.0012406</span></span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a><span class="co">#&gt;   ess_bulk  ess_tail</span></span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;  1032.1756 1390.4703</span></span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt;   868.5414 1398.1927</span></span>
+<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt;   760.9549 1296.8763</span></span>
+<span id="cb8-31"><a href="#cb8-31" tabindex="-1"></a><span class="co">#&gt;  1133.2258 1205.7393</span></span>
+<span id="cb8-32"><a href="#cb8-32" tabindex="-1"></a><span class="co">#&gt;  1013.6454 1324.2219</span></span>
+<span id="cb8-33"><a href="#cb8-33" tabindex="-1"></a><span class="co">#&gt;   965.5664 1198.6342</span></span>
+<span id="cb8-34"><a href="#cb8-34" tabindex="-1"></a><span class="co">#&gt;   963.6081  983.2898</span></span>
+<span id="cb8-35"><a href="#cb8-35" tabindex="-1"></a><span class="co">#&gt;   964.0677 1214.0162</span></span>
+<span id="cb8-36"><a href="#cb8-36" tabindex="-1"></a><span class="co">#&gt;  1250.4165 1414.4130</span></span>
+<span id="cb8-37"><a href="#cb8-37" tabindex="-1"></a><span class="co">#&gt;   849.3407  983.1888</span></span>
+<span id="cb8-38"><a href="#cb8-38" tabindex="-1"></a><span class="co">#&gt;   743.3898 1077.5073</span></span>
+<span id="cb8-39"><a href="#cb8-39" tabindex="-1"></a><span class="co">#&gt;   568.6059  949.8432</span></span>
+<span id="cb8-40"><a href="#cb8-40" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb8-41"><a href="#cb8-41" tabindex="-1"></a><span class="co">#&gt; Convergence: max R-hat =    1 | min ESS = 568.6</span></span></code></pre></div>
 <p>The posterior means and credible intervals show how the sampler
 borrows information. The responsive baskets are estimated close to their
 shared value, while the resistant baskets are partially shrunk toward
 the majority but remain clearly distinct from it:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>summ <span class="ot">&lt;-</span> <span class="fu">summary</span>(fit)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>th <span class="ot">&lt;-</span> summ[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, summ<span class="sc">$</span>parameter), ]</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>th<span class="sc">$</span>true <span class="ot">&lt;-</span> theta_true</span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="fu">ggplot</span>(th, <span class="fu">aes</span>(<span class="at">x =</span> mean, <span class="at">y =</span> <span class="fu">reorder</span>(parameter, true))) <span class="sc">+</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="dv">2</span>, <span class="at">colour =</span> <span class="st">&quot;grey50&quot;</span>) <span class="sc">+</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="fu">geom_errorbarh</span>(<span class="fu">aes</span>(<span class="at">xmin =</span> q05, <span class="at">xmax =</span> q95), <span class="at">height =</span> <span class="fl">0.25</span>, <span class="at">colour =</span> <span class="st">&quot;grey40&quot;</span>) <span class="sc">+</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">x =</span> true), <span class="at">shape =</span> <span class="dv">3</span>, <span class="at">size =</span> <span class="fl">2.2</span>, <span class="at">colour =</span> <span class="st">&quot;#C0392B&quot;</span>) <span class="sc">+</span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.6</span>, <span class="at">colour =</span> <span class="st">&quot;#2C3E50&quot;</span>) <span class="sc">+</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;EXNEX posterior basket effects&quot;</span>,</span>
-<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">&quot;Points = posterior mean; horizontal bars = 90% interval; red crosses = true values&quot;</span>,</span>
-<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">&quot;theta_j (log-survival location)&quot;</span>, <span class="at">y =</span> <span class="cn">NULL</span></span>
-<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a>  )</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>summ <span class="ot">&lt;-</span> <span class="fu">summary</span>(fit)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>th <span class="ot">&lt;-</span> summ[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, summ<span class="sc">$</span>parameter), ]</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>th<span class="sc">$</span>true <span class="ot">&lt;-</span> theta_true</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="fu">ggplot</span>(th, <span class="fu">aes</span>(<span class="at">x =</span> mean, <span class="at">y =</span> <span class="fu">reorder</span>(parameter, true))) <span class="sc">+</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="dv">2</span>, <span class="at">colour =</span> <span class="st">&quot;grey50&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">xmin =</span> q05, <span class="at">xmax =</span> q95), <span class="at">width =</span> <span class="fl">0.25</span>, <span class="at">orientation =</span> <span class="st">&quot;y&quot;</span>, <span class="at">colour =</span> <span class="st">&quot;grey40&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">x =</span> true), <span class="at">shape =</span> <span class="dv">3</span>, <span class="at">size =</span> <span class="fl">2.2</span>, <span class="at">colour =</span> <span class="st">&quot;#C0392B&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">2.6</span>, <span class="at">colour =</span> <span class="st">&quot;#2C3E50&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;EXNEX posterior basket effects&quot;</span>,</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="st">&quot;Points = posterior mean; horizontal bars = 90% interval; red crosses = true values&quot;</span>,</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>    <span class="at">x =</span> <span class="st">&quot;theta_j (log-survival location)&quot;</span>, <span class="at">y =</span> <span class="cn">NULL</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  )</span></code></pre></div>
 <p><img role="img" src="data:image/png;base64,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" /><!-- --></p>
 <p>The responsive baskets (1–6) have tight intervals around their common
 value. The resistant baskets (7–9) are pulled partway toward the
@@ -926,17 +1014,17 @@ variance for discordant baskets but does not eliminate shrinkage.</p>
 a priori</em> with a strong prior, so that they are not allowed to
 borrow. We can express this with basket-specific vectors for
 <code>p_mix</code> and <code>v_nex</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>fit_nex <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(</span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>    <span class="at">p_mix =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="fl">0.9</span>, <span class="dv">6</span>), <span class="fu">rep</span>(<span class="fl">1e-6</span>, <span class="dv">3</span>)),   <span class="co"># baskets 7-9 almost surely non-exchangeable</span></span>
-<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>    <span class="at">v_nex =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="fl">1e4</span>, <span class="dv">6</span>), <span class="fu">rep</span>(<span class="fl">1e-4</span>, <span class="dv">3</span>))    <span class="co"># and tightly prior-ed around m_nex = 0</span></span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>  ),</span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">7</span></span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>)</span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>fit_nex<span class="sc">$</span>resolved_priors<span class="sc">$</span>p_mix</span>
-<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; [1] 9e-01 9e-01 9e-01 9e-01 9e-01 9e-01 1e-06 1e-06 1e-06</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>fit_nex <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">data =</span> d,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>    <span class="at">p_mix =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="fl">0.9</span>, <span class="dv">6</span>), <span class="fu">rep</span>(<span class="fl">1e-6</span>, <span class="dv">3</span>)),   <span class="co"># baskets 7-9 almost surely non-exchangeable</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>    <span class="at">v_nex =</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="fl">1e4</span>, <span class="dv">6</span>), <span class="fu">rep</span>(<span class="fl">1e-4</span>, <span class="dv">3</span>))    <span class="co"># and tightly prior-ed around m_nex = 0</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  ),</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">7</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>)</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>fit_nex<span class="sc">$</span>resolved_priors<span class="sc">$</span>p_mix</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a><span class="co">#&gt; [1] 9e-01 9e-01 9e-01 9e-01 9e-01 9e-01 1e-06 1e-06 1e-06</span></span></code></pre></div>
 <p>The <code>resolved_priors</code> report confirms the per-basket
 values were applied. With <code>v_nex</code> tiny, baskets 7–9 are
 pulled hard toward <span class="math inline">\(m_{0j}=0\)</span>
@@ -945,43 +1033,45 @@ misspecified) assumption. This example is meant to illustrate the
 <em>mechanics</em> of basket-specific priors, not to recommend a
 particular prior.</p>
 </div>
-<div id="comparing-exnex-ex-and-no-pooling" class="section level3">
-<h3>Comparing EXNEX, EX, and No pooling</h3>
-<p>As a final illustration, compare the three model variants described
-above by overlaying their posterior basket-effect means:</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>fit_ex <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="fl">0.9999999</span>),       <span class="co"># EX: full borrowing</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">11</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>fit_np <span class="ot">&lt;-</span> <span class="fu">exnex_surv</span>(</span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
-<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="fl">1e-6</span>, <span class="at">v_nex =</span> <span class="fl">1e4</span>),  <span class="co"># No pooling</span></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">13</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>)</span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>means_of <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  s <span class="ot">&lt;-</span> <span class="fu">summary</span>(f)</span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="fu">setNames</span>(s<span class="sc">$</span>mean, s<span class="sc">$</span>parameter)</span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>}</span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  <span class="at">theta =</span> theta_true,</span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  <span class="at">truth =</span> theta_true,</span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  <span class="at">exnex =</span> <span class="fu">means_of</span>(fit)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit)))],</span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>  <span class="at">ex    =</span> <span class="fu">means_of</span>(fit_ex)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_ex)))],</span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>  <span class="at">npool =</span> <span class="fu">means_of</span>(fit_np)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_np)))]</span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>)</span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>compare</span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt;         theta truth      exnex          ex      npool</span></span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt; theta_1  1.50  1.50  1.6446482  1.65289347  1.6689805</span></span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="co">#&gt; theta_2  1.40  1.40  1.8179920  1.84371052  1.8706961</span></span>
-<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="co">#&gt; theta_3  1.60  1.60  1.7337071  1.72777603  1.8047064</span></span>
-<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co">#&gt; theta_4  1.45  1.45  1.5157022  1.50005465  1.5775365</span></span>
-<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a><span class="co">#&gt; theta_5  1.55  1.55  1.3655601  1.38489342  1.4235149</span></span>
-<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co">#&gt; theta_6  1.50  1.50  1.7425843  1.73508263  1.8945620</span></span>
-<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a><span class="co">#&gt; theta_7 -0.40 -0.40 -0.1835898 -0.17724959 -0.5071769</span></span>
-<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a><span class="co">#&gt; theta_8 -0.60 -0.60 -0.0645867 -0.02207626 -0.3644995</span></span>
-<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a><span class="co">#&gt; theta_9 -0.50 -0.50  0.1867690  0.23799078 -0.1381373</span></span></code></pre></div>
+<div id="comparing-exnex-ex-p_mix-1-and-no-pooling-p_mix-0" class="section level3">
+<h3>Comparing EXNEX, EX (<code>p_mix = 1</code>), and no pooling
+(<code>p_mix = 0</code>)</h3>
+<p>Compare the EXNEX fit against exact EX (<code>p_mix = 1</code>) and
+independent NEX (<code>p_mix = 0</code>) priors by overlaying their
+posterior basket-effect means:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>fit_ex <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="dv">1</span>),       <span class="co"># EX: full borrowing</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">11</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>)</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>fit_np <span class="ot">&lt;-</span> <span class="fu">pooling_surv</span>(</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="fu">Surv</span>(time, event) <span class="sc">~</span> group <span class="sc">+</span> X1 <span class="sc">+</span> X2, <span class="at">data =</span> d,</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="at">priors =</span> <span class="fu">list</span>(<span class="at">p_mix =</span> <span class="dv">0</span>, <span class="at">v_nex =</span> <span class="fl">1e4</span>),  <span class="co"># No pooling</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>  <span class="at">iter =</span> <span class="dv">1000</span>, <span class="at">warmup =</span> <span class="dv">500</span>, <span class="at">chains =</span> <span class="dv">1</span>, <span class="at">seed =</span> <span class="dv">13</span></span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>)</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>means_of <span class="ot">&lt;-</span> <span class="cf">function</span>(f) {</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>  s <span class="ot">&lt;-</span> <span class="fu">summary</span>(f)</span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>  <span class="fu">setNames</span>(s<span class="sc">$</span>mean, s<span class="sc">$</span>parameter)</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>}</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>compare <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>  <span class="at">theta =</span> theta_true,</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a>  <span class="at">truth =</span> theta_true,</span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a>  <span class="at">exnex =</span> <span class="fu">means_of</span>(fit)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit)))],</span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a>  <span class="at">ex    =</span> <span class="fu">means_of</span>(fit_ex)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_ex)))],</span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a>  <span class="at">npool =</span> <span class="fu">means_of</span>(fit_np)[<span class="fu">grepl</span>(<span class="st">&quot;^theta_&quot;</span>, <span class="fu">names</span>(<span class="fu">means_of</span>(fit_np)))]</span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a>)</span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a>compare</span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a><span class="co">#&gt;         theta truth      exnex         ex      npool</span></span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a><span class="co">#&gt; theta_1  1.50  1.50  1.6446482  1.6454280  1.6952227</span></span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a><span class="co">#&gt; theta_2  1.40  1.40  1.8179920  1.8223634  1.9384657</span></span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a><span class="co">#&gt; theta_3  1.60  1.60  1.7337071  1.7063490  1.8191958</span></span>
+<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a><span class="co">#&gt; theta_4  1.45  1.45  1.5157022  1.4863113  1.5696922</span></span>
+<span id="cb11-29"><a href="#cb11-29" tabindex="-1"></a><span class="co">#&gt; theta_5  1.55  1.55  1.3655601  1.4239211  1.4625845</span></span>
+<span id="cb11-30"><a href="#cb11-30" tabindex="-1"></a><span class="co">#&gt; theta_6  1.50  1.50  1.7425843  1.7591745  1.8700780</span></span>
+<span id="cb11-31"><a href="#cb11-31" tabindex="-1"></a><span class="co">#&gt; theta_7 -0.40 -0.40 -0.1835898 -0.1266513 -0.5202571</span></span>
+<span id="cb11-32"><a href="#cb11-32" tabindex="-1"></a><span class="co">#&gt; theta_8 -0.60 -0.60 -0.0645867 -0.0320716 -0.3385616</span></span>
+<span id="cb11-33"><a href="#cb11-33" tabindex="-1"></a><span class="co">#&gt; theta_9 -0.50 -0.50  0.1867690  0.1798139 -0.1184461</span></span></code></pre></div>
 <p><code>exnex</code> recovers the responsive baskets well and only
 partially shrinks the resistant ones; <code>ex</code> pulls every basket
 (including the outliers) strongly toward the common mean; and
@@ -1022,6 +1112,8 @@ American Statistical Association</em>, 82(398), 528–540.</li>
 <li>Albert, J. H., &amp; Chib, S. (1993). Bayesian analysis of binary
 and polychotomous response data. <em>Journal of the American Statistical
 Association</em>, 88(422), 669–679.</li>
+<li>Robert, C. P. (1995). Simulation of truncated normal variables.
+<em>Statistics and Computing</em>, 5(2), 121–125.</li>
 <li>Eddelbuettel, D., &amp; François, R. (2011). Rcpp: Seamless R and
 C++ integration. <em>Journal of Statistical Software</em>, 40(8),
 1–18.</li>

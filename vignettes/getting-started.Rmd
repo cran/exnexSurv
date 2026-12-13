@@ -18,7 +18,9 @@ knitr::opts_chunk$set(
 
 ## Overview
 
-`exnexSurv` fits Bayesian EXNEX survival models for right-censored log-normal data.
+`exnexSurv` fits Bayesian pooling models for right-censored log-normal data: the EXNEX
+hierarchy (`pooling = "exnex"`, the default), complete pooling (`pooling = "complete"`), and
+no pooling (`pooling = "none"`). See the *Model and Methods* vignette for details.
 The current interface supports:
 
 - a formula interface,
@@ -31,7 +33,6 @@ The current interface supports:
 
 ```{r}
 library(exnexSurv)
-library(survival)
 
 simulate_surv_data <- function(
   theta,
@@ -73,6 +74,7 @@ sim_data <- simulate_surv_data(
   n_per_group = 50,
   seed = 6421
 )
+levels(sim_data$group) <- c("Lung", "Breast", "Colon")
 
 head(sim_data)
 mean(sim_data$event)
@@ -81,7 +83,7 @@ mean(sim_data$event)
 ## Fit the model with a formula
 
 ```{r}
-fit_formula <- exnex_surv(
+fit_formula <- pooling_surv(
   Surv(time, event) ~ group + age_std,
   data = sim_data,
   iter = 1200,
@@ -90,7 +92,8 @@ fit_formula <- exnex_surv(
   seed = 6421
 )
 
-print(fit_formula, show_trace = FALSE)
+print(fit_formula)
+fit_formula$data$group_levels
 summary(fit_formula)
 ```
 
@@ -100,17 +103,17 @@ You can inspect the model structure with the usual S3 methods.
 ## Run multiple chains in parallel
 
 ```{r}
-fit_parallel <- exnex_surv(
+fit_parallel <- pooling_surv(
   Surv(time, event) ~ group + age_std,
   data = sim_data,
   iter = 1200,
   warmup = 400,
   chains = 2,
-  parallel_chains = 2,
+  parallel_chains = TRUE,
   seed = 6421
 )
 
-print(fit_parallel, show_trace = FALSE)
+print(fit_parallel)
 plot(
   fit_parallel,
   parameters = c("theta_1", "theta_2", "theta_3", "beta_1", "sigma2"),
@@ -118,11 +121,11 @@ plot(
 )
 ```
 
-When `parallel_chains` is greater than 1, the chains are evaluated concurrently by R and the traceplots show all chains in the same panel for each parameter.
+When `parallel_chains = TRUE`, all chains are evaluated concurrently on background R sessions (through the `future` framework) and the traceplots show all chains in the same panel for each parameter.
 
-If you do not want to use all available workers, set `parallel_chains` smaller than `chains`. For example, `chains = 4` and `parallel_chains = 2` runs four independent chains while evaluating two at a time.
+With `verbose = TRUE` a live progress bar (`progressr`) updates while the chains run, in both sequential and parallel execution.
 
-The fitted object stores the combined post-warmup draws from all chains in one table. Because each chain contributes the same number of post-warmup samples, the total number of rows is `(iter - warmup) * chains`.
+The fitted object stores the combined post-warmup draws from all chains in one table. Because each chain contributes the same number of post-warmup samples, the total number of rows is `ceiling((iter - warmup) / thin) * chains`. The `thin` argument keeps every `thin`-th post-warmup draw (default `1`, keep all), which reduces memory and posterior autocorrelation without changing the sampler.
 
 ```{r}
 str(fit_formula$data)
@@ -136,7 +139,7 @@ plot(
 ## Fit the model with `x` and `y`
 
 ```{r}
-fit_xy <- exnex_surv(
+fit_xy <- pooling_surv(
   x = sim_data[c("group", "age_std")],
   y = Surv(sim_data$time, sim_data$event),
   iter = 1200,
@@ -156,7 +159,7 @@ This is useful if predictors and outcomes are prepared separately.
 If the model only contains the subgroup variable, no `beta` terms are estimated.
 
 ```{r}
-fit_no_cov <- exnex_surv(
+fit_no_cov <- pooling_surv(
   Surv(time, event) ~ group,
   data = sim_data,
   iter = 1200,
@@ -186,11 +189,14 @@ fit_formula$resolved_priors
 ```
 
 To customize a prior, pass a named list to `priors`; for example,
-`priors = list(p_mix = 0.7, a_tau = 3, b_tau = 3)`. The fields `p_mix`, `m_nex`, and
-`v_nex` also accept a vector of length equal to the number of baskets, assigning one value
-per basket. See the vignette *The EXNEX Model, Priors, and Data Augmentation* for the full
-list of hyperparameters and how to set them.
+`priors = list(p_mix = 0.7, a_tau = 3, b_tau = 3)`. Unknown prior names raise an
+error (with typo suggestions), and priors unused by the selected `pooling` mode raise
+a warning. The fields `p_mix`, `m_nex`, and `v_nex` also accept a numeric vector of
+length `K`, assigning one value per basket. Pass `keep_latent = TRUE` if you also want
+posterior exchangeability probabilities via `exchangeability_probabilities()`. See the
+vignette *The EXNEX Model, Priors, and Data Augmentation* for the full list of
+hyperparameters and how to set them.
 
 ## Notes
 
-The current implementation supports multiple chains, including R-level parallel execution through `parallel_chains`. For a more careful convergence check, fit more than one chain and compare the traceplots and posterior summaries across chains.
+The current implementation supports multiple chains, including R-level concurrent execution through `parallel_chains = TRUE`. For a more careful convergence check, fit more than one chain and compare the traceplots and posterior summaries across chains.

@@ -3,31 +3,35 @@
 
 #' Main Gibbs Sampler for EXNEX Survival Models
 #'
-#' Implements Gibbs sampling for Bayesian EXNEX right-censored
+#' Runs the data-augmented Gibbs sampler for Bayesian right-censored
 #' log-normal survival models with optional covariates.
 #'
-#' @param time Vector of observed follow-up times (n-vector, all > 0)
-#' @param event Vector of event indicators (n-vector, 0 or 1)
-#' @param group Vector of group assignments (n-vector, integers 1 to K)
-#' @param X Matrix of covariates (n x P). Can be empty (n x 0) if no covariates.
+#' @param time Positive finite follow-up times (length n).
+#' @param event Event indicators (0 or 1, length n).
+#' @param group Integer group ids from 1 to K (length n).
+#' @param X Covariate matrix (n x P); can have 0 columns.
 #' @param priors Optional named list of prior hyperparameters. Supported
-#'   fields: \code{a_sigma}, \code{b_sigma}, \code{a_tau}, \code{b_tau}
-#'   (inverse-Gamma shape and scale), \code{p_mix} (EXNEX mixture weight),
-#'   \code{m_mu}, \code{v_mu} (exchangeable mean prior), \code{m_nex},
-#'   \code{v_nex} (nonexchangeable component), \code{v_beta} (variance of the
-#'   regression-coefficient prior). \code{p_mix}, \code{m_nex}, and
-#'   \code{v_nex} each accept either a scalar, replicated across baskets, or a
-#'   numeric vector of length K with one value per basket, matching the
-#'   basket-specific notation \eqn{p_{\mathrm{exch},j}}, \eqn{m_{0j}},
-#'   \eqn{v_{0j}} of the model. Absent fields keep the defaults; unknown
-#'   fields are ignored.
-#' @param iter Total number of MCMC iterations
-#' @param warmup Number of iterations to discard
-#' @param chains Number of independent chains to run
+#'   fields: \code{a_sigma}, \code{b_sigma}, \code{a_tau}, \code{b_tau},
+#'   \code{p_mix} (in [0, 1]), \code{m_mu}, \code{v_mu}, \code{m_nex},
+#'   \code{v_nex}, and \code{v_beta}. \code{p_mix}, \code{m_nex}, and
+#'   \code{v_nex} can be scalar or length K.
+#' @param pooling One of \code{"exnex"}, \code{"complete"}, or \code{"none"}.
+#' @param verbose If \code{TRUE}, print progress every 10\% of iterations (or
+#'   pass lines to \code{progress_hook}).
+#' @param iter Total MCMC iterations.
+#' @param warmup Warmup iterations to discard.
+#' @param thin Keep every \code{thin}-th post-warmup draw.
+#' @param chains Number of chains (kept for interface metadata).
+#' @param chain_label Optional chain label for progress messages.
+#' @param progress_hook Optional R callback taking one progress string.
+#' @param keep_latent If \code{TRUE} and \code{pooling == "exnex"}, also return
+#'   post-warmup draws of \code{z_1..z_K}, \code{mu}, and \code{tau2}.
 #'
-#' @return List containing posterior draws, priors, metadata, and diagnostics
+#' @return List with \code{draws}, \code{latent} (or \code{NULL}),
+#'   \code{priors}, \code{iter}, \code{warmup}, \code{thin}, \code{chains},
+#'   and \code{diagnostics}.
 #' @keywords internal
-cpp_exnex_gibbs <- function(time, event, group, X, priors, iter, warmup, chains) {
-    .Call(`_exnexSurv_cpp_exnex_gibbs`, time, event, group, X, priors, iter, warmup, chains)
+cpp_exnex_gibbs <- function(time, event, group, X, priors, pooling, verbose, iter, warmup, thin, chains, chain_label, progress_hook = NULL, keep_latent = FALSE) {
+    .Call(`_exnexSurv_cpp_exnex_gibbs`, time, event, group, X, priors, pooling, verbose, iter, warmup, thin, chains, chain_label, progress_hook, keep_latent)
 }
 

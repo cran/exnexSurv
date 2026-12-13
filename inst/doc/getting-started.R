@@ -8,7 +8,6 @@ knitr::opts_chunk$set(
 
 ## -----------------------------------------------------------------------------
 library(exnexSurv)
-library(survival)
 
 simulate_surv_data <- function(
   theta,
@@ -50,12 +49,13 @@ sim_data <- simulate_surv_data(
   n_per_group = 50,
   seed = 6421
 )
+levels(sim_data$group) <- c("Lung", "Breast", "Colon")
 
 head(sim_data)
 mean(sim_data$event)
 
 ## -----------------------------------------------------------------------------
-fit_formula <- exnex_surv(
+fit_formula <- pooling_surv(
   Surv(time, event) ~ group + age_std,
   data = sim_data,
   iter = 1200,
@@ -64,21 +64,22 @@ fit_formula <- exnex_surv(
   seed = 6421
 )
 
-print(fit_formula, show_trace = FALSE)
+print(fit_formula)
+fit_formula$data$group_levels
 summary(fit_formula)
 
 ## -----------------------------------------------------------------------------
-fit_parallel <- exnex_surv(
+fit_parallel <- pooling_surv(
   Surv(time, event) ~ group + age_std,
   data = sim_data,
   iter = 1200,
   warmup = 400,
   chains = 2,
-  parallel_chains = 2,
+  parallel_chains = TRUE,
   seed = 6421
 )
 
-print(fit_parallel, show_trace = FALSE)
+print(fit_parallel)
 plot(
   fit_parallel,
   parameters = c("theta_1", "theta_2", "theta_3", "beta_1", "sigma2"),
@@ -94,7 +95,7 @@ plot(
 )
 
 ## -----------------------------------------------------------------------------
-fit_xy <- exnex_surv(
+fit_xy <- pooling_surv(
   x = sim_data[c("group", "age_std")],
   y = Surv(sim_data$time, sim_data$event),
   iter = 1200,
@@ -107,7 +108,7 @@ summary(fit_xy)
 all.equal(fit_formula$draws, fit_xy$draws)
 
 ## -----------------------------------------------------------------------------
-fit_no_cov <- exnex_surv(
+fit_no_cov <- pooling_surv(
   Surv(time, event) ~ group,
   data = sim_data,
   iter = 1200,
